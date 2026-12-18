@@ -52,7 +52,10 @@ pipeline{
       when{
         expression{params.environment=='dev'}
         beforeAgent true
-        agent {label 'ubuntu-agent'}
+      }
+        agent {
+            label 'ubuntu-agent'
+        }
         steps{
             dir("/var/www/html"){
                 unstash name: "maven-build"
@@ -63,7 +66,7 @@ pipeline{
             jar -xvf webapp.war
             """
         }
-      }
+    
     }
   }
 }
