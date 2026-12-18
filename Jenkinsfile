@@ -3,11 +3,21 @@ pipeline{
   agent {
   label 'ubuntu-agent'
   }
+  
+  environment{
+    NAME = "Shashank"
+  }
+
+  parameters {
+  string defaultValue: 'SB', name: 'lastname'
+  }
+
 
   stages{
     stage('Build'){
       steps{
         sh 'mvn clean package'
+        echo $NAME "hello, $NAME! ${params.lastname}"
       }
 
       post {
