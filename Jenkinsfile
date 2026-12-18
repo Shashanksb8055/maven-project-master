@@ -16,7 +16,7 @@ pipeline{
   stages{
     stage('Build'){
       steps{
-        sh 'mvn clean package DskipTests=True'
+        sh 'mvn clean package DskipTests=true'
         echo  "hello, $NAME!"
       }
 
