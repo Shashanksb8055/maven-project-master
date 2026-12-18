@@ -1,23 +1,23 @@
 pipeline{
 
   agent {
-  label 'ubuntu-agent'
-  }
+    label 'built-in'
+ }
   
   environment{
     NAME = "Shashank"
   }
 
   parameters {
-  string defaultValue: 'SB', name: 'lastname'
+     choice choices:['dev','staging', 'prod'], description: 'Select the environment', name: 'environment'
   }
 
 
   stages{
     stage('Build'){
       steps{
-        sh 'mvn clean package'
-        echo  "hello, $NAME! ${params.lastname}"
+        sh 'mvn clean package DskipTests=True'
+        echo  "hello, $NAME!"
       }
 
       
@@ -25,22 +25,44 @@ pipeline{
     stage('Test'){
       parallel{
         stage('testA'){
-            steps{echo "Running test A..."}
+            agent {label 'ubuntu-agent'}
+            steps{
+                echo "Running test A..."
+                sh 'mvn test'
+                }
         }
         stage('testB'){
-            steps{echo "Running test B..."}
+            agent {label 'ubuntu-agent'}
+            steps{
+                echo "Running test B..."
+                sh 'mvn test'
+            }
         }
       }
         post {
           success {
-            archiveArtifacts artifacts: '**/target/*.jar', fingerprint: true
+            dir("webapp/target/") {
+              stash name: "maven-build", includes: "*.war"
+            }
         }
       }
 
     }
     stage('deploy'){
-      steps{
-        echo "Deploying the application..."
+      when{
+        expression{params.environment=='dev'}
+        beforeAgent True
+        agent {label 'ubuntu-agent'}
+        steps{
+            dir("/var/www/html"){
+                unstash name: "maven-build"
+            }
+
+            sh"""
+            cd /var/www/html
+            jar -xvf webapp.war
+            """
+        }
       }
     }
   }
