@@ -51,7 +51,7 @@ pipeline{
     stage('deploy'){
       when{
         expression{params.environment=='dev'}
-        beforeAgent True
+        beforeAgent true
         agent {label 'ubuntu-agent'}
         steps{
             dir("/var/www/html"){
