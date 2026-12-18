@@ -48,7 +48,7 @@ pipeline{
       }
 
     }
-    stage('deploy'){
+    stage('deploy dev'){
       when{
         expression{params.environment=='dev'}
         beforeAgent true
@@ -66,7 +66,53 @@ pipeline{
             jar -xvf webapp.war
             """
         }
-    
+    stage('deploy staging'){
+      when{
+        expression{params.environment=='staging'}
+        beforeAgent true
+      }
+        agent {
+            label 'built-in'
+        }
+        steps{
+            timeout(time:5, unit:'DAYS'){
+                input message: "Deploy to staging?", ok: "Yes, deploy!"
+            }
+                dir("/var/www/html"){
+                    unstash name: "maven-build"
+                }
+
+                sh"""
+                cd /var/www/html
+                jar -xvf webapp.war
+                """
+            }
+            dir("/var/www/html"){
+                unstash name: "maven-build"
+            }
+
+            sh"""
+            cd /var/www/html
+            jar -xvf webapp.war
+            """
+        }
+      when{
+        expression{params.environment=='dev'}
+        beforeAgent true
+      }
+        agent {
+            label 'ubuntu-agent'
+        }
+        steps{
+            dir("/var/www/html"){
+                unstash name: "maven-build"
+            }
+
+            sh"""
+            cd /var/www/html
+            jar -xvf webapp.war
+            """
+        }
     }
   }
 }
