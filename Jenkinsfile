@@ -1,118 +1,131 @@
-pipeline{
 
-  agent {
-    label 'built-in'
- }
-  
-  environment{
-    NAME = "Shashank"
-  }
+pipeline {
 
-  parameters {
-     choice choices:['dev','staging', 'prod'], description: 'Select the environment', name: 'environment'
-  }
-
-
-  stages{
-    stage('Build'){
-      steps{
-        sh 'mvn clean package -DskipTests=true'
-        echo  "hello, $NAME!"
-      }
-
-      
+    agent {
+        label 'built-in'
     }
-    stage('Test'){
-      parallel{
-        stage('testA'){
-            agent {label 'ubuntu-agent'}
-            steps{
-                echo "Running test A..."
-                sh 'mvn test'
+
+    environment {
+        NAME = "Shashank"
+    }
+
+    parameters {
+        choice choices: ['dev', 'staging', 'prod'],
+               description: 'Select the environment',
+               name: 'environment'
+    }
+
+    stages {
+
+        stage('Build') {
+            steps {
+                sh 'mvn clean package -DskipTests=true'
+                echo "hello, $NAME!"
+            }
+        }
+
+        stage('Test') {
+            parallel {
+
+                stage('testA') {
+                    agent {
+                        label 'ubuntu-agent'
+                    }
+                    steps {
+                        echo "Running test A..."
+                        sh 'mvn test'
+                    }
                 }
-        }
-        stage('testB'){
-            agent {label 'ubuntu-agent'}
-            steps{
-                echo "Running test B..."
-                sh 'mvn test'
-            }
-        }
-      }
-        post {
-          success {
-            dir("webapp/target/") {
-              stash name: "maven-build", includes: "*.war"
-            }
-        }
-      }
 
-    }
-    stage('deploy dev'){
-      when{
-        expression{params.environment=='dev'}
-        beforeAgent true
-      }
-        agent {
-            label 'ubuntu-agent'
-        }
-        steps{
-            dir("/var/www/html"){
-                unstash name: "maven-build"
+                stage('testB') {
+                    agent {
+                        label 'ubuntu-agent'
+                    }
+                    steps {
+                        echo "Running test B..."
+                        sh 'mvn test'
+                    }
+                }
             }
 
-            sh"""
-            cd /var/www/html
-            jar -xvf webapp.war
-            """
-        }
-    stage('deploy staging'){
-      when{
-        expression{params.environment=='staging'}
-        beforeAgent true
-      }
-        agent {
-            label 'built-in'
-        }
-        steps{
-            timeout(time:5, unit:'DAYS'){
-                input message: "Deploy to staging?", ok: "Yes, deploy!"
+            post {
+                success {
+                    dir("webapp/target/") {
+                        stash name: "maven-build", includes: "*.war"
+                    }
+                }
             }
-                dir("/var/www/html"){
+        }
+
+        stage('deploy dev') {
+            when {
+                expression { params.environment == 'dev' }
+                beforeAgent true
+            }
+
+            agent {
+                label 'ubuntu-agent'
+            }
+
+            steps {
+                dir("/var/www/html") {
                     unstash name: "maven-build"
                 }
 
-                sh"""
-                cd /var/www/html
-                jar -xvf webapp.war
+                sh """
+                    cd /var/www/html
+                    jar -xvf webapp.war
                 """
             }
-            dir("/var/www/html"){
-                unstash name: "maven-build"
+        }
+
+        stage('deploy staging') {
+            when {
+                expression { params.environment == 'staging' }
+                beforeAgent true
             }
 
-            sh"""
-            cd /var/www/html
-            jar -xvf webapp.war
-            """
-        }
-      when{
-        expression{params.environment=='dev'}
-        beforeAgent true
-      }
-        agent {
-            label 'ubuntu-agent'
-        }
-        steps{
-            dir("/var/www/html"){
-                unstash name: "maven-build"
+            agent {
+                label 'built-in'
             }
 
-            sh"""
-            cd /var/www/html
-            jar -xvf webapp.war
-            """
+            steps {
+                timeout(time: 5, unit: 'DAYS') {
+                    input message: "Deploy to staging?",
+                          ok: "Yes, deploy!"
+                }
+
+                dir("/var/www/html") {
+                    unstash name: "maven-build"
+                }
+
+                sh """
+                    cd /var/www/html
+                    jar -xvf webapp.war
+                """
+            }
+        }
+
+        stage('deploy prod') {
+            when {
+                expression { params.environment == 'prod' }
+                beforeAgent true
+            }
+
+            agent {
+                label 'ubuntu-agent'
+            }
+
+            steps {
+                dir("/var/www/html") {
+                    unstash name: "maven-build"
+                }
+
+                sh """
+                    cd /var/www/html
+                    jar -xvf webapp.war
+                """
+            }
         }
     }
-  }
 }
