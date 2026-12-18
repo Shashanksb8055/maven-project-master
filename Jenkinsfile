@@ -17,7 +17,7 @@ pipeline{
     stage('Build'){
       steps{
         sh 'mvn clean package'
-        echo $NAME "hello, $NAME! ${params.lastname}"
+        echo  "hello, $NAME! ${params.lastname}"
       }
 
       post {
