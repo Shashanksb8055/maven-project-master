@@ -68,14 +68,10 @@ pipeline {
             }
 
             steps {
-                dir("/var/www/html") {
+                dir("/var/www/html/dev") {
                     unstash name: "maven-build"
+                    sh 'jar -xvf webapp.war'
                 }
-
-                sh """
-                    cd /var/www/html
-                    jar -xvf webapp.war
-                """
             }
         }
 
@@ -95,14 +91,10 @@ pipeline {
                           ok: "Yes, deploy!"
                 }
 
-                dir("/var/www/html") {
+                dir("/var/www/html/staging") {
                     unstash name: "maven-build"
+                    sh 'jar -xvf webapp.war'
                 }
-
-                sh """
-                    cd /var/www/html
-                    jar -xvf webapp.war
-                """
             }
         }
 
@@ -117,14 +109,10 @@ pipeline {
             }
 
             steps {
-                dir("/var/www/html") {
+                dir("/var/www/html/prod") {
                     unstash name: "maven-build"
+                    sh 'jar -xvf webapp.war'
                 }
-
-                sh """
-                    cd /var/www/html
-                    jar -xvf webapp.war
-                """
             }
         }
     }
