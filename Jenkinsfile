@@ -20,16 +20,23 @@ pipeline{
         echo  "hello, $NAME! ${params.lastname}"
       }
 
-      post {
-      success {
-        archiveArtifacts artifacts: '**/target/*.jar', fingerprint: true
-      }
-      }
+      
     }
     stage('Test'){
-      steps{
-        echo "Running tests..."
+      parallel{
+        stage('testA'){
+            steps{echo "Running test A..."}
+        }
+        stage('testB'){
+            steps{echo "Running test B..."}
+        }
       }
+        post {
+          success {
+            archiveArtifacts artifacts: '**/target/*.jar', fingerprint: true
+        }
+      }
+
     }
     stage('deploy'){
       steps{
